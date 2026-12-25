@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0e1015" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>나의 자산</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'Apple SD Gothic Neo', 'Noto Sans KR', 'sans-serif'],
+          },
+          colors: {
+            bgBase: '#0e1015',
+            accent: '#f59e0b',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background:
+        radial-gradient(circle at 82% 6%, rgba(59, 82, 138, 0.28) 0%, rgba(14, 16, 21, 0) 44%),
+        radial-gradient(circle at 12% 38%, rgba(245, 158, 11, 0.06) 0%, rgba(14, 16, 21, 0) 38%),
+        #0e1015;
+      color: #f9fafb;
+      min-height: 100vh;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.04);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.26);
+    }
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .floating-nav {
+      background: rgba(22, 25, 34, 0.86);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* 커스텀 슬라이더 스타일 */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.12);
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #f59e0b;
+      border: 2px solid #0e1015;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.45);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #f59e0b;
+      border: 2px solid #0e1015;
+      cursor: pointer;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.5; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .sheet-enter {
+      animation: slideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body class="flex justify-center">
+  <!-- 모바일 퍼스트 중앙 컨테이너 -->
+  <div id="app" class="relative w-full max-w-[440px] min-h-screen flex flex-col pb-32">
+
+    <!-- 상단 글로벌 헤더 (사업자금 필터 칩 제거, 심플 구성) -->
+    <header class="sticky top-0 z-30 px-4 pt-4 pb-3 bg-[#0e1015]/82 backdrop-blur-xl border-b border-white/[0.06]">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 id="headerTitle" class="text-[20px] font-bold tracking-tight text-white">나의 자산</h1>
+            <span id="fxModeBadge" class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-500/15 text-amber-400 border border-amber-500/25">
+              스냅샷 고정
+            </span>
+          </div>
+          <p id="headerSubtitle" class="text-[11px] text-gray-400 mt-0.5 tabular-nums">2026년 12월 25일 기준</p>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button onclick="openFxModal()" class="glass-pill px-2.5 py-1.5 rounded-full flex items-center gap-1 text-[11px] text-gray-200 hover:bg-white/10 transition active:scale-95 tabular-nums">
+            <span class="text-amber-400 font-semibold">$</span>
+            <span id="fxRateLabel" class="font-medium">1,435원</span>
+          </button>
+          <button onclick="toggleCurrency()" id="currencyToggleBtn" class="px-3 py-1.5 rounded-full bg-white/10 border border-white/15 text-[11px] font-semibold text-white hover:bg-white/15 transition active:scale-95 tabular-nums">
+            KRW
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 메인 컨텐츠 -->
+    <main id="mainContent" class="flex-1 px-4 pt-4 space-y-4"></main>
+
+    <!-- 우측 하단 + FAB 버튼 -->
+    <button onclick="openActionSheet()" aria-label="빠른 기록"
+      class="fixed bottom-[92px] right-4 sm:right-[calc(50%-220px+16px)] z-40 w-12 h-12 rounded-full bg-amber-500 text-black shadow-[0_8px_24px_rgba(245,158,11,0.35)] flex items-center justify-center hover:bg-amber-400 transition active:scale-90">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+      </svg>
+    </button>
+
+    <!-- 하단 플로팅 탭 네비게이션 바 (5개 탭) -->
+    <nav class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-24px)] max-w-[416px] floating-nav rounded-[28px] px-1.5 py-2 flex items-center justify-around">
+      <button onclick="switchTab('home')" data-tab="home" class="nav-btn flex flex-col items-center justify-center w-16 py-1.5 rounded-2xl transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5M5 9.5V20a1 1 0 001 1h4.5v-5.5h3V21H18a1 1 0 001-1V9.5" />
+        </svg>
+        <span class="text-[10px] font-medium mt-1">홈</span>
+      </button>
+      <button onclick="switchTab('assets')" data-tab="assets" class="nav-btn flex flex-col items-center justify-center w-16 py-1.5 rounded-2xl transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l9 4.5-9 4.5-9-4.5L12 3zm-9 9l9 4.5 9-4.5m-18 4.5L12 21l9-4.5" />
+        </svg>
+        <span class="text-[10px] font-medium mt-1">자산</span>
+      </button>
+      <button onclick="switchTab('cashflow')" data-tab="cashflow" class="nav-btn flex flex-col items-center justify-center w-16 py-1.5 rounded-2xl transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h11m0 0l-3-3m3 3l-3 3M20 17H9m0 0l3-3m-3 3l3 3" />
+        </svg>
+        <span class="text-[10px] font-medium mt-1">현금흐름</span>
+      </button>
+      <button onclick="switchTab('insights')" data-tab="insights" class="nav-btn flex flex-col items-center justify-center w-16 py-1.5 rounded-2xl transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z" />
+        </svg>
+        <span class="text-[10px] font-medium mt-1">인사이트</span>
+      </button>
+      <button onclick="switchTab('calendar')" data-tab="calendar" class="nav-btn flex flex-col items-center justify-center w-16 py-1.5 rounded-2xl transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+        </svg>
+        <span class="text-[10px] font-medium mt-1">캘린더</span>
+      </button>
+    </nav>
+
+    <!-- 토스트 메시지 -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 transition-opacity duration-200">
+      <div class="glass-pill px-4 py-2 rounded-full text-[12px] font-medium text-white shadow-xl border border-amber-500/35 flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+        <span id="toastText">저장되었습니다.</span>
+      </div>
+    </div>
+
+    <!-- 바텀 시트 / 모달 -->
+    <div id="modalOverlay" class="fixed inset-0 z-50 hidden bg-black/65 backdrop-blur-sm flex items-end justify-center" onclick="if(event.target===this) closeModal()">
+      <div id="modalSheet" class="w-full max-w-[440px] bg-[#151822] border-t border-white/10 rounded-t-[28px] p-5 pb-8 max-h-[88vh] overflow-y-auto sheet-enter"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'personal_asset_tracker_v2';
+    const TODAY_STR = '2026-12-25';
+
+    // 순수 개인 자산 샘플 데이터 (사업자금/공동관리 없음)
+    const defaultState = {
+      currency: 'KRW', // 'KRW' | 'USD'
+      fxMode: 'snapshot', // 'snapshot' | 'latest'
+      latestFx: 1435,
+      homeRange: '6M', // '1M' | '3M' | '6M' | '1Y'
+      assetSubTab: 'accounts', // 'accounts' | 'stocks' | 'pension' | 'debt'
+      cashflowMonth: '2026-12',
+      selectedCalDate: TODAY_STR,
+      calYear: 2026,
+      calMonth: 11, // 0-indexed (11 = 12월)
+
+      // 목표 자산 배분 (%) - 합계 100%
+      targetAllocation: {
+        safe: 35,     // 안전자산 (현금/예·적금)
+        equity: 45,   // 일반 주식/ETF
+        leverage: 20, // 레버리지 ETF
+      },
+
+      // 월별 저축·투자 시뮬레이션 파라미터
+      simulator: {
+        monthlyAddKrw: 2500000,
+        annualReturnPct: 10,
+        years: 10,
+      },
+
+      assets: [
+        // 계좌 (입출금·예적금)
+        { id: 'acc-1', category: 'accounts', name: '토스뱅크 입출금 통장', currency: 'KRW', amountNative: 14200000, principalNative: 14200000, note: '생활비 및 비상금' },
+        { id: 'acc-2', category: 'accounts', name: '카카오뱅크 정기예금', currency: 'KRW', amountNative: 32000000, principalNative: 32000000, note: '연 3.4% · 만기 2027.06' },
+        { id: 'acc-3', category: 'accounts', name: 'USD 외화예금 (환전 대기)', currency: 'USD', amountNative: 6200, principalNative: 6200, note: '미국장 눌림목 대기' },
+        { id: 'acc-4', category: 'accounts', name: '로빈후드 예수금', currency: 'USD', amountNative: 2450, principalNative: 2450, note: '즉시 매수 가능' },
+
+        // 주식/ETF (일반 vs 레버리지)
+        { id: 'stk-1', category: 'stocks', name: 'QQQ (나스닥 100)', ticker: 'QQQ', qty: 42, currency: 'USD', amountNative: 22176, principalNative: 18400, risk: 'equity', note: '토스증권 해외' },
+        { id: 'stk-2', category: 'stocks', name: 'SOXL (반도체 3배)', ticker: 'SOXL', qty: 380, currency: 'USD', amountNative: 12312, principalNative: 9800, risk: 'leverage', note: '로빈후드 · 비중 관리' },
+        { id: 'stk-3', category: 'stocks', name: 'SOXS (인버스 3배)', ticker: 'SOXS', qty: 120, currency: 'USD', amountNative: 2304, principalNative: 2550, risk: 'leverage', note: '단기 헷지용' },
+        { id: 'stk-4', category: 'stocks', name: '삼성전자', ticker: '005930', qty: 180, currency: 'KRW', amountNative: 12960000, principalNative: 12100000, risk: 'equity', note: '토스증권 국내' },
+        { id: 'stk-5', category: 'stocks', name: 'SK하이닉스', ticker: '000660', qty: 55, currency: 'KRW', amountNative: 11275000, principalNative: 8900000, risk: 'equity', note: '토스증권 국내' },
+
+        // 연금·기타
+        { id: 'pen-1', category: 'pension', name: '연금저축펀드 (S&P500)', currency: 'KRW', amountNative: 19400000, principalNative: 16200000, note: '매월 50만원 적립' },
+        { id: 'pen-2', category: 'pension', name: '개인형 IRP', currency: 'KRW', amountNative: 11800000, principalNative: 10500000, note: '세액공제용' },
+
+        // 부채
+        { id: 'dbt-1', category: 'debt', name: '신용대출 (마이너스통장)', currency: 'KRW', amountNative: 15000000, principalNative: 15000000, note: '금리 4.5%' },
+      ],
+
+      // 날짜별 개인 순자산 스냅샷
+      snapshots: [
+        { date: '2026-01-31', fxRate: 1340, krwAssets: 94200000, usdAssets: 31500, debtKrw: 18000000, memo: '연초 리밸런싱 완료' },
+        { date: '2026-03-31', fxRate: 1352, krwAssets: 97800000, usdAssets: 33200, debtKrw: 17500000, memo: 'QQQ 분할 매수 진행' },
+        { date: '2026-06-30', fxRate: 1368, krwAssets: 102400000, usdAssets: 36800, debtKrw: 17000000, memo: '상반기 순자산 점검' },
+        { date: '2026-09-30', fxRate: 1378, krwAssets: 106800000, usdAssets: 40100, debtKrw: 16200000, memo: '반도체 조정 구간 추가 적립' },
+        { date: '2026-10-31', fxRate: 1396, krwAssets: 109100000, usdAssets: 42300, debtKrw: 15800000, memo: 'SOXL 일부 익절로 현금 확보' },
+        { date: '2026-11-30', fxRate: 1412, krwAssets: 111800000, usdAssets: 43900, debtKrw: 15200000, memo: '환율 상승으로 원화 평가액 증가' },
+        { date: '2026-12-10', fxRate: 1420, krwAssets: 112600000, usdAssets: 44400, debtKrw: 15000000, memo: '연말 배당금 재투자' },
+        { date: '2026-12-18', fxRate: 1428, krwAssets: 113400000, usdAssets: 44900, debtKrw: 15000000, memo: 'SOXS 소량 헷지 진입' },
+        { date: '2026-12-24', fxRate: 1430, krwAssets: 114100000, usdAssets: 45120, debtKrw: 15000000, memo: '미국 기술주 강세 마감' },
+        { date: '2026-12-25', fxRate: 1435, krwAssets: 101635000, usdAssets: 45442, debtKrw: 15000000, memo: '오늘의 개인 순자산 스냅샷 저장' },
+      ],
+
+      cashflows: {
+        '2026-10': {
+          income: 5600000, expense: 2350000, saving: 2800000,
+          items: [
+            { type: 'income', name: '급여', amount: 4600000, note: '정기 입금' },
+            { type: 'income', name: '배당·이자', amount: 320000, note: '미국 ETF 분배금' },
+            { type: 'income', name: '기타 입금', amount: 680000, note: '부수입/정산' },
+            { type: 'expense', name: '생활비·식비', amount: 1450000, note: '카드값' },
+            { type: 'expense', name: '고정비(주거·통신)', amount: 900000, note: '자동이체' },
+          ],
+        },
+        '2026-11': {
+          income: 5950000, expense: 2480000, saving: 3100000,
+          items: [
+            { type: 'income', name: '급여', amount: 4600000, note: '정기 입금' },
+            { type: 'income', name: '배당·이자', amount: 410000, note: '예금 이자 + ETF' },
+            { type: 'income', name: '기타 입금', amount: 940000, note: '연말 추가 수입' },
+            { type: 'expense', name: '생활비·식비', amount: 1580000, note: '카드값' },
+            { type: 'expense', name: '고정비(주거·통신)', amount: 900000, note: '자동이체' },
+          ],
+        },
+        '2026-12': {
+          income: 6420000, expense: 2290000, saving: 3500000,
+          items: [
+            { type: 'income', name: '급여', amount: 4600000, note: '정기 입금' },
+            { type: 'income', name: '배당·이자', amount: 520000, note: '분기 배당 반영' },
+            { type: 'income', name: '기타 입금', amount: 1300000, note: '인센티브·기타' },
+            { type: 'expense', name: '생활비·식비', amount: 1390000, note: '카드값' },
+            { type: 'expense', name: '고정비(주거·통신)', amount: 900000, note: '자동이체' },
+          ],
+        },
+      },
+
+      memos: [
+        { id: 'm1', date: '2026-12-25', tag: 'fx', label: '환율', text: 'USD/KRW 1,435원 기록. 원화 환산 총자산 외에 순수 달러 수량 증가폭도 함께 확인.' },
+        { id: 'm2', date: '2026-12-24', tag: 'invest', label: '투자', text: '나스닥·반도체 강세장 지속, 레버리지 비중 목표(20%) 초과 여부 점검.' },
+        { id: 'm3', date: '2026-12-18', tag: 'invest', label: '투자', text: '단기 변동성 대비 SOXS 소량 헷지 포지션 추가.' },
+        { id: 'm4', date: '2026-12-10', tag: 'save', label: '적립', text: '연말 분배금 QQQ 재투자 및 연금저축 12월 납입 완료.' },
+      ],
+    };
+
+    let state = loadState();
+    let currentTab = 'home';
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          return {
+            ...defaultState,
+            ...parsed,
+            targetAllocation: { ...defaultState.targetAllocation, ...(parsed.targetAllocation || {}) },
+            simulator: { ...defaultState.simulator, ...(parsed.simulator || {}) },
+          };
+        }
+      } catch (e) {
+        console.warn('localStorage load failed:', e);
+      }
+      return JSON.parse(JSON.stringify(defaultState));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('localStorage save failed:', e);
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 2100);
+    }
+
+    function toKrw(amountNative, currency, fx = state.latestFx) {
+      return currency === 'USD' ? amountNative * fx : amountNative;
+    }
+
+    function formatMoney(krwAmount, compact = false) {
+      const isUsd = state.currency === 'USD';
+      const val = isUsd ? krwAmount / state.latestFx : krwAmount;
+      const sign = val < 0 ? '-' : '';
+      const abs = Math.abs(val);
+
+      if (isUsd) {
+        if (compact) {
+          if (abs >= 1000000) return `${sign}$${(abs / 1000000).toFixed(2)}M`;
+          if (abs >= 1000) return `${sign}$${(abs / 1000).toFixed(1)}k`;
+          return `${sign}$${Math.round(abs).toLocaleString('en-US')}`;
+        }
+        return `${sign}$${Math.round(abs).toLocaleString('en-US')}`;
+      }
+
+      if (compact) {
+        if (abs >= 100000000) {
+          const eok = Math.floor(abs / 100000000);
+          const man = Math.round((abs % 100000000) / 10000);
+          return man > 0 ? `${sign}${eok}억 ${man.toLocaleString()}만원` : `${sign}${eok}억원`;
+        }
+        if (abs >= 10000) return `${sign}${Math.round(abs / 10000).toLocaleString()}만원`;
+      }
+      return `${sign}${Math.round(abs).toLocaleString('ko-KR')}원`;
+    }
+
+    function formatNative(amountNative, currency) {
+      if (currency === 'USD') {
+        return `$${Number(amountNative).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+      }
+      return `${Math.round(amountNative).toLocaleString('ko-KR')}원`;
+    }
+
+    function calcTotals(fx = state.latestFx) {
+      let cashKrw = 0;
+      let equityKrw = 0;
+      let leverageKrw = 0;
+      let pensionKrw = 0;
+      let debtKrw = 0;
+      let usdExposureKrw = 0;
+
+      state.assets.forEach(item => {
+        const krw = toKrw(item.amountNative, item.currency, fx);
+        if (item.category === 'debt') {
+          debtKrw += krw;
+        } else {
+          if (item.currency === 'USD') usdExposureKrw += krw;
+          if (item.category === 'accounts') cashKrw += krw;
+          else if (item.category === 'pension') pensionKrw += krw;
+          else if (item.category === 'stocks') {
+            if (item.risk === 'leverage') leverageKrw += krw;
+            else equityKrw += krw;
+          }
+        }
+      });
+
+      const grossKrw = cashKrw + equityKrw + leverageKrw + pensionKrw;
+      return {
+        cashKrw,
+        equityKrw,
+        leverageKrw,
+        pensionKrw,
+        debtKrw,
+        grossKrw,
+        netKrw: grossKrw - debtKrw,
+        usdExposureKrw,
+      };
+    }
+
+    function getSnapNetKrw(snap, fx) {
+      return snap.krwAssets + snap.usdAssets * fx - snap.debtKrw;
+    }
+
+    function updateHeaderUI() {
+      const titles = {
+        home: '나의 자산',
+        assets: '자산',
+        cashflow: '현금흐름',
+        insights: '인사이트',
+        calendar: '캘린더',
+      };
+      document.getElementById('headerTitle').textContent = titles[currentTab] || '나의 자산';
+      document.getElementById('fxRateLabel').textContent = `${state.latestFx.toLocaleString()}원`;
+      document.getElementById('currencyToggleBtn').textContent = state.currency;
+      document.getElementById('fxModeBadge').textContent = state.fxMode === 'snapshot' ? '스냅샷 고정' : '최신 환율';
+
+      const latestDate = state.snapshots.length ? state.snapshots[state.snapshots.length - 1].date : TODAY_STR;
+      const [y, m, d] = latestDate.split('-');
+      document.getElementById('headerSubtitle').textContent = `${y}년 ${parseInt(m)}월 ${parseInt(d)}일 기준`;
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === currentTab;
+        btn.className = `nav-btn flex flex-col items-center justify-center w-16 py-1.5 rounded-2xl transition ${
+          active ? 'bg-white/12 text-white' : 'text-gray-400 hover:text-gray-200'
+        }`;
+      });
+    }
+
+    function toggleCurrency() {
+      state.currency = state.currency === 'KRW' ? 'USD' : 'KRW';
+      saveState();
+      render();
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function render() {
+      updateHeaderUI();
+      const container = document.getElementById('mainContent');
+      if (currentTab === 'home') renderHome(container);
+      else if (currentTab === 'assets') renderAssets(container);
+      else if (currentTab === 'cashflow') renderCashflow(container);
+      else if (currentTab === 'insights') renderInsights(container);
+      else if (currentTab === 'calendar') renderCalendar(container);
+    }
+
+    // SVG 라인/영역 차트 생성 유틸
+    function buildAreaLineSvg(points, labels, color = '#f3f4f6', accentDot = true) {
+      const w = 360, h = 150;
+      const padL = 8, padR = 8, padT = 16, padB = 26;
+      const chartW = w - padL - padR;
+      const chartH = h - padT - padB;
+      const min = Math.min(...points) * 0.96;
+      const max = Math.max(...points) * 1.03;
+      const span = Math.max(max - min, 1);
+
+      const coords = points.map((v, i) => ({
+        x: padL + (points.length === 1 ? chartW / 2 : (i / (points.length - 1)) * chartW),
+        y: padT + chartH - ((v - min) / span) * chartH,
+      }));
+
+      const linePath = coords.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+      const areaPath = `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${(padT + chartH).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(padT + chartH).toFixed(1)} Z`;
+      const last = coords[coords.length - 1];
+
+      const labelIndices = new Set([0, Math.floor((labels.length - 1) / 2), labels.length - 1]);
+
+      return `
+        <svg viewBox="0 0 ${w} ${h}" class="w-full h-full overflow-visible">
+          <defs>
+            <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${color}" stop-opacity="0.22" />
+              <stop offset="100%" stop-color="${color}" stop-opacity="0.0" />
+            </linearGradient>
+          </defs>
+          <line x1="${padL}" y1="${padT}" x2="${w - padR}" y2="${padT}" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 3" />
+          <line x1="${padL}" y1="${padT + chartH / 2}" x2="${w - padR}" y2="${padT + chartH / 2}" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 3" />
+          <line x1="${padL}" y1="${padT + chartH}" x2="${w - padR}" y2="${padT + chartH}" stroke="rgba(255,255,255,0.08)" />
+          <path d="${areaPath}" fill="url(#areaGrad)" />
+          <path d="${linePath}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+          ${accentDot ? `
+            <circle cx="${last.x}" cy="${last.y}" r="8" fill="rgba(245,158,11,0.22)" />
+            <circle cx="${last.x}" cy="${last.y}" r="4.5" fill="#f59e0b" stroke="#0e1015" stroke-width="1.8" />
+          ` : ''}
+          ${coords.map((p, i) => labelIndices.has(i) ? `
+            <text x="${p.x}" y="${h - 6}" text-anchor="${i === 0 ? 'start' : i === coords.length - 1 ? 'end' : 'middle'}"
+              fill="#9ca3af" font-size="10">${labels[i]}</text>
+          ` : '').join('')}
+        </svg>
+      `;
+    }
+
+    // 1. 홈 탭
+    function renderHome(container) {
+      const totals = calcTotals();
+      const snaps = state.snapshots;
+      const latestSnap = snaps[snaps.length - 1];
+      const prevSnap = snaps.length > 1 ? snaps[snaps.length - 2] : latestSnap;
+
+      // 전일 대비 순수 자산 변동 vs 환율 영향 분리
+      const prevFx = prevSnap.fxRate;
+      const currFx = state.latestFx;
+      const prevNetAtPrevFx = getSnapNetKrw(prevSnap, prevFx);
+      const prevNetAtCurrFx = getSnapNetKrw(prevSnap, currFx);
+      const fxImpactKrw = prevNetAtCurrFx - prevNetAtPrevFx;
+      const pureAssetDeltaKrw = totals.netKrw - prevNetAtCurrFx;
+      const totalDeltaKrw = pureAssetDeltaKrw + fxImpactKrw;
+      const deltaPct = prevNetAtPrevFx > 0 ? (totalDeltaKrw / prevNetAtPrevFx) * 100 : 0;
+
+      // 기간 필터링
+      let chartSnaps = snaps;
+      if (state.homeRange === '1M') chartSnaps = snaps.slice(-4);
+      else if (state.homeRange === '3M') chartSnaps = snaps.slice(-6);
+      else if (state.homeRange === '6M') chartSnaps = snaps.slice(-8);
+
+      const points = chartSnaps.map((s, idx) => {
+        if (idx === chartSnaps.length - 1) return totals.netKrw;
+        const fx = state.fxMode === 'latest' ? state.latestFx : s.fxRate;
+        return getSnapNetKrw(s, fx);
+      });
+      const labels = chartSnaps.map(s => state.homeRange === '1M' ? s.date.slice(5) : `${parseInt(s.date.slice(5, 7))}월`);
+
+      const grossBase = Math.max(totals.grossKrw, 1);
+      const comp = [
+        { label: '현금·예적금', val: totals.cashKrw, color: '#e5e7eb' },
+        { label: '일반 주식·ETF', val: totals.equityKrw, color: '#38bdf8' },
+        { label: '레버리지 ETF', val: totals.leverageKrw, color: '#f59e0b' },
+        { label: '연금·기타', val: totals.pensionKrw, color: '#a78bfa' },
+      ];
+
+      container.innerHTML = `
+        <!-- 총 순자산 히어로 카드 -->
+        <section class="glass-card rounded-[26px] p-5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[12px] text-gray-400 font-medium">총 순자산</span>
+            <div class="inline-flex items-center bg-white/[0.06] rounded-full p-0.5 border border-white/[0.07]">
+              ${['1M', '3M', '6M', '1Y'].map(r => `
+                <button onclick="state.homeRange='${r}'; saveState(); render();"
+                  class="px-2.5 py-1 rounded-full text-[11px] font-medium transition ${
+                    state.homeRange === r ? 'bg-white/15 text-white' : 'text-gray-400'
+                  }">${r}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="mt-2.5 flex items-baseline gap-1.5">
+            <span class="text-[31px] font-bold tracking-tight text-white tabular-nums">${formatMoney(totals.netKrw).replace(/원$/, '')}</span>
+            ${state.currency === 'KRW' ? '<span class="text-[15px] text-gray-400 font-medium">원</span>' : ''}
+          </div>
+
+          <div class="mt-1.5 flex items-center gap-2 text-[12px] tabular-nums">
+            <span class="${totalDeltaKrw >= 0 ? 'text-emerald-400' : 'text-rose-400'} font-semibold">
+              ${totalDeltaKrw >= 0 ? '▲' : '▼'} ${totalDeltaKrw >= 0 ? '+' : ''}${formatMoney(totalDeltaKrw, true)} (${deltaPct >= 0 ? '+' : ''}${deltaPct.toFixed(2)}%)
+            </span>
+            <span class="text-gray-500">전일 대비</span>
+          </div>
+
+          <!-- 순수 자산 변동 vs 환율 영향 분리 -->
+          <div class="mt-3.5 grid grid-cols-2 gap-2">
+            <div class="rounded-2xl bg-white/[0.04] border border-white/[0.06] px-3 py-2">
+              <div class="text-[10px] text-gray-400">순수 자산 변동</div>
+              <div class="text-[12.5px] font-semibold mt-0.5 tabular-nums ${pureAssetDeltaKrw >= 0 ? 'text-emerald-400' : 'text-rose-400'}">
+                ${pureAssetDeltaKrw >= 0 ? '+' : ''}${formatMoney(pureAssetDeltaKrw, true)}
+              </div>
+            </div>
+            <div class="rounded-2xl bg-white/[0.04] border border-white/[0.06] px-3 py-2">
+              <div class="text-[10px] text-gray-400">환율 영향 (${prevFx}→${currFx})</div>
+              <div class="text-[12.5px] font-semibold mt-0.5 tabular-nums ${fxImpactKrw >= 0 ? 'text-amber-400' : 'text-rose-400'}">
+                ${fxImpactKrw >= 0 ? '+' : ''}${formatMoney(fxImpactKrw, true)}
+              </div>
+            </div>
+          </div>
+
+          <!-- SVG 추이 차트 -->
+          <div class="mt-4 h-[150px] w-full">
+            ${buildAreaLineSvg(points, labels, '#f3f4f6', true)}
+          </div>
+
+          <button onclick="saveDailySnapshot()" class="mt-4 w-full py-2.5 rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-400 text-[12.5px] font-semibold transition active:scale-[0.98] flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
+            </svg>
+            오늘 스냅샷 저장
+          </button>
+        </section>
+
+        <!-- 자산 구성 가로 스택 바 카드 -->
+        <section class="glass-card rounded-[26px] p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-[13px] font-semibold text-gray-200">자산 구성</h2>
+            <span class="text-[11px] text-gray-400 tabular-nums">USD 비중 ${((totals.usdExposureKrw / grossBase) * 100).toFixed(1)}%</span>
+          </div>
+
+          <div class="w-full h-2.5 rounded-full overflow-hidden flex gap-0.5 bg-white/10 mb-4">
+            ${comp.map(s => `
+              <div style="width:${(s.val / grossBase) * 100}%; background:${s.color};" class="h-full first:rounded-l-full last:rounded-r-full transition-all"></div>
+            `).join('')}
+          </div>
+
+          <div class="space-y-2.5">
+            ${comp.map(s => `
+              <div class="flex items-center justify-between text-[13px]">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full" style="background:${s.color};"></span>
+                  <span class="text-gray-200">${s.label}</span>
+                </div>
+                <div class="flex items-center gap-3 tabular-nums">
+                  <span class="text-gray-400 text-[12px]">${((s.val / grossBase) * 100).toFixed(1)}%</span>
+                  <span class="text-white font-medium w-[92px] text-right">${formatMoney(s.val, true)}</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-white/[0.07] flex items-center justify-between text-[13px]">
+            <span class="text-gray-400">부채 차감</span>
+            <span class="text-rose-400 font-semibold tabular-nums">-${formatMoney(totals.debtKrw, true)}</span>
+          </div>
+        </section>
+
+        <!-- 최근 한 줄 메모 -->
+        <section class="glass-card rounded-[26px] p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-[13px] font-semibold text-gray-200">최근 투자 · 환율 메모</h2>
+            <button onclick="openAddMemoModal()" class="text-[11px] text-amber-400 font-medium">+ 추가</button>
+          </div>
+          <div class="space-y-3">
+            ${state.memos.slice(0, 3).map(m => `
+              <div class="flex items-start gap-2.5 text-[12px]">
+                <span class="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0 ${m.tag === 'fx' ? 'bg-amber-400' : m.tag === 'save' ? 'bg-emerald-400' : 'bg-sky-400'}"></span>
+                <div class="flex-1 min-w-0">
+                  <p class="text-gray-200 leading-snug">${m.text}</p>
+                  <p class="text-[10px] text-gray-500 mt-0.5 tabular-nums">${m.date} · ${m.label}</p>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    // 2. 자산 탭
+    function renderAssets(container) {
+      const subTabs = [
+        { id: 'accounts', label: '계좌' },
+        { id: 'stocks', label: '주식/ETF' },
+        { id: 'pension', label: '연금·기타' },
+        { id: 'debt', label: '부채' },
+      ];
+      const items = state.assets.filter(a => a.category === state.assetSubTab);
+      const sumKrw = items.reduce((acc, i) => acc + toKrw(i.amountNative, i.currency), 0);
+      const principalKrw = items.reduce((acc, i) => acc + toKrw(i.principalNative || i.amountNative, i.currency), 0);
+      const profitKrw = sumKrw - principalKrw;
+      const profitPct = principalKrw > 0 ? (profitKrw / principalKrw) * 100 : 0;
+
+      container.innerHTML = `
+        <div class="glass-pill rounded-full p-1 flex items-center justify-between">
+          ${subTabs.map(t => {
+            const active = state.assetSubTab === t.id;
+            return `
+              <button onclick="state.assetSubTab='${t.id}'; saveState(); render();"
+                class="flex-1 py-2 rounded-full text-[12.5px] font-medium relative transition ${
+                  active ? 'text-amber-400' : 'text-gray-400 hover:text-gray-200'
+                }">
+                ${t.label}
+                ${active ? '<span class="absolute bottom-1 left-1/2 -translate-x-1/2 w-5 h-0.5 rounded-full bg-amber-400"></span>' : ''}
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        <section class="glass-card rounded-[26px] p-5">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-[12px] text-gray-400">${subTabs.find(t => t.id === state.assetSubTab).label} 합계</div>
+              <div class="text-[24px] font-bold text-white tabular-nums mt-0.5">${formatMoney(sumKrw)}</div>
+            </div>
+            <button onclick="saveDailySnapshot()" class="px-3.5 py-2 rounded-2xl bg-amber-500 text-black text-[12px] font-semibold hover:bg-amber-400 transition active:scale-95">
+              스냅샷 저장
+            </button>
+          </div>
+          ${(state.assetSubTab === 'stocks' || state.assetSubTab === 'pension') ? `
+            <div class="mt-2 text-[12px] text-gray-400 tabular-nums">
+              원금 ${formatMoney(principalKrw, true)} · 수익
+              <span class="${profitKrw >= 0 ? 'text-emerald-400' : 'text-rose-400'} font-semibold">
+                ${profitKrw >= 0 ? '+' : ''}${formatMoney(profitKrw, true)} (${profitPct >= 0 ? '+' : ''}${profitPct.toFixed(1)}%)
+              </span>
+            </div>
+          ` : ''}
+        </section>
+
+        <section class="glass-card rounded-[26px] p-4 space-y-4">
+          ${items.map(item => {
+            const krwVal = toKrw(item.amountNative, item.currency);
+            const pNative = item.principalNative || item.amountNative;
+            const diffPct = pNative > 0 ? ((item.amountNative - pNative) / pNative) * 100 : 0;
+            const isLev = item.risk === 'leverage';
+
+            return `
+              <div class="pb-4 border-b border-white/[0.06] last:border-b-0 last:pb-0">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-[14px] font-semibold text-white">${item.name}</span>
+                      ${item.category === 'stocks' ? `
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-medium ${isLev ? 'bg-amber-500/20 text-amber-400' : 'bg-sky-500/15 text-sky-400'}">
+                          ${isLev ? '레버리지' : '일반'}
+                        </span>
+                      ` : ''}
+                    </div>
+                    <div class="text-[11px] text-gray-400 mt-0.5 tabular-nums">
+                      원본 ${formatNative(item.amountNative, item.currency)}${item.qty ? ` · ${item.qty}주` : ''}
+                    </div>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-white/[0.06] text-gray-300 border border-white/[0.07]">
+                    ${item.currency}
+                  </span>
+                </div>
+
+                <div class="mt-2.5 flex items-center justify-between gap-2">
+                  <div>
+                    <div class="text-[19px] font-bold text-white tabular-nums">${formatMoney(krwVal)}</div>
+                    ${(item.category === 'stocks' || item.category === 'pension') ? `
+                      <div class="text-[11px] font-medium tabular-nums ${diffPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">
+                        ${diffPct >= 0 ? '+' : ''}${diffPct.toFixed(1)}%
+                      </div>
+                    ` : `<div class="text-[11px] text-gray-500">${item.note || ''}</div>`}
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button onclick="openEditAssetModal('${item.id}', 'add')" class="px-3 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/15 border border-white/10 text-[11px] font-medium text-gray-200 transition active:scale-95">
+                      ${item.category === 'stocks' ? '평가액 수정' : '입금'}
+                    </button>
+                    <button onclick="openEditAssetModal('${item.id}', 'sub')" class="px-3 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/15 border border-white/10 text-[11px] font-medium text-gray-200 transition active:scale-95">
+                      ${item.category === 'stocks' ? '차감' : '출금'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </section>
+      `;
+    }
+
+    // 3. 현금흐름 탭
+    function renderCashflow(container) {
+      const months = ['2026-10', '2026-11', '2026-12'];
+      const idx = months.indexOf(state.cashflowMonth);
+      const cf = state.cashflows[state.cashflowMonth] || state.cashflows['2026-12'];
+      const remain = Math.max(cf.income - cf.expense - cf.saving, 0);
+      const expPct = Math.round((cf.expense / cf.income) * 100);
+      const savPct = Math.round((cf.saving / cf.income) * 100);
+      const remPct = Math.max(100 - expPct - savPct, 0);
+
+      const incomes = cf.items.filter(i => i.type === 'income');
+      const expenses = cf.items.filter(i => i.type === 'expense');
+
+      container.innerHTML = `
+        <div class="flex justify-center">
+          <div class="glass-pill rounded-full px-4 py-2 flex items-center gap-5">
+            <button onclick="changeCfMonth(-1)" class="text-gray-400 hover:text-white transition ${idx <= 0 ? 'opacity-30 pointer-events-none' : ''}">◀</button>
+            <span class="text-[14px] font-semibold text-white tabular-nums">${state.cashflowMonth.replace('-', '년 ')}월</span>
+            <button onclick="changeCfMonth(1)" class="text-gray-400 hover:text-white transition ${idx >= months.length - 1 ? 'opacity-30 pointer-events-none' : ''}">▶</button>
+          </div>
+        </div>
+
+        <section class="glass-card rounded-[26px] p-5">
+          <div class="flex items-baseline justify-between">
+            <span class="text-[13px] text-gray-300 font-medium">월 수입</span>
+            <span class="text-[24px] font-bold text-white tabular-nums">${formatMoney(cf.income)}</span>
+          </div>
+
+          <div class="mt-3 w-full h-2.5 rounded-full overflow-hidden flex bg-white/10 gap-0.5">
+            <div style="width:${expPct}%;" class="bg-gray-400 h-full"></div>
+            <div style="width:${savPct}%;" class="bg-amber-500 h-full"></div>
+            <div style="width:${remPct}%;" class="bg-gray-600 h-full"></div>
+          </div>
+
+          <div class="mt-4 space-y-2.5 text-[13px]">
+            <div class="flex items-center justify-between">
+              <span class="flex items-center gap-2 text-gray-300"><span class="w-2 h-2 rounded-sm bg-gray-400"></span>지출 (${expPct}%)</span>
+              <span class="text-white font-medium tabular-nums">${formatMoney(cf.expense)}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="flex items-center gap-2 text-gray-300"><span class="w-2 h-2 rounded-sm bg-amber-500"></span>저축·투자 (${savPct}%)</span>
+              <span class="text-amber-400 font-semibold tabular-nums">${formatMoney(cf.saving)}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="flex items-center gap-2 text-gray-300"><span class="w-2 h-2 rounded-sm bg-gray-600"></span>남은 현금 (${remPct}%)</span>
+              <span class="text-gray-200 font-medium tabular-nums">${formatMoney(remain)}</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="glass-card rounded-[26px] p-5">
+          <h3 class="text-[12px] text-gray-400 font-medium mb-3">수입 내역</h3>
+          <div class="space-y-3">
+            ${incomes.map(i => `
+              <div class="flex items-center justify-between text-[13px]">
+                <div>
+                  <div class="text-white font-medium">${i.name}</div>
+                  <div class="text-[11px] text-gray-500">${i.note}</div>
+                </div>
+                <span class="text-white font-semibold tabular-nums">${formatMoney(i.amount)}</span>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+
+        <section class="glass-card rounded-[26px] p-5">
+          <h3 class="text-[12px] text-gray-400 font-medium mb-3">지출 내역</h3>
+          <div class="space-y-3">
+            ${expenses.map(i => `
+              <div class="flex items-center justify-between text-[13px]">
+                <div>
+                  <div class="text-white font-medium">${i.name}</div>
+                  <div class="text-[11px] text-gray-500">${i.note}</div>
+                </div>
+                <span class="text-gray-200 font-medium tabular-nums">-${formatMoney(i.amount)}</span>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    function changeCfMonth(dir) {
+      const months = ['2026-10', '2026-11', '2026-12'];
+      const next = months[months.indexOf(state.cashflowMonth) + dir];
+      if (next) {
+        state.cashflowMonth = next;
+        saveState();
+        render();
+      }
+    }
+
+    // 4. 인사이트 탭 (비교 차트 + 목표 배분/리밸런싱 + 복리 시뮬레이터)
+    function renderInsights(container) {
+      const totals = calcTotals();
+      const investPool = Math.max(totals.cashKrw + totals.equityKrw + totals.leverageKrw, 1);
+
+      const curSafePct = (totals.cashKrw / investPool) * 100;
+      const curEqPct = (totals.equityKrw / investPool) * 100;
+      const curLevPct = (totals.leverageKrw / investPool) * 100;
+
+      const t = state.targetAllocation;
+      const sumTarget = t.safe + t.equity + t.leverage;
+      const diffSafeKrw = investPool * (t.safe / 100) - totals.cashKrw;
+      const diffEqKrw = investPool * (t.equity / 100) - totals.equityKrw;
+      const diffLevKrw = investPool * (t.leverage / 100) - totals.leverageKrw;
+
+      // SVG 도넛 차트 계산
+      const r = 46;
+      const c = 2 * Math.PI * r;
+      const lenSafe = (curSafePct / 100) * c;
+      const lenEq = (curEqPct / 100) * c;
+      const lenLev = (curLevPct / 100) * c;
+
+      // 월별 비교 막대 차트 데이터
+      const barMonths = [
+        { label: '10월', inc: 560, exp: 235, sav: 280 },
+        { label: '11월', inc: 595, exp: 248, sav: 310 },
+        { label: '12월', inc: 642, exp: 229, sav: 350 },
+      ];
+      const maxBar = 700;
+
+      // 복리 시뮬레이터 계산
+      const sim = state.simulator;
+      const startNet = Math.max(totals.netKrw, 0);
+      const monthsTotal = sim.years * 12;
+      const mr = sim.annualReturnPct / 100 / 12;
+      const simPrincipalPoints = [];
+      const simTotalPoints = [];
+      const simLabels = [];
+
+      let bal = startNet;
+      let prin = startNet;
+      for (let m = 0; m <= monthsTotal; m++) {
+        if (m % 12 === 0) {
+          simPrincipalPoints.push(prin);
+          simTotalPoints.push(bal);
+          simLabels.push(`${m / 12}년`);
+        }
+        bal = bal * (1 + mr) + sim.monthlyAddKrw;
+        prin += sim.monthlyAddKrw;
+      }
+      const finalBal = simTotalPoints[simTotalPoints.length - 1];
+      const finalPrin = simPrincipalPoints[simPrincipalPoints.length - 1];
+      const finalGain = Math.max(finalBal - finalPrin, 0);
+
+      container.innerHTML = `
+        <!-- (a) 최근 3개월 비교 막대그래프 -->
+        <section class="glass-card rounded-[26px] p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-[13px] font-semibold text-gray-200">현금흐름 비교</h2>
+            <span class="text-[11px] text-amber-400 font-semibold tabular-nums">12월 저축률 54.5%</span>
+          </div>
+          <div class="grid grid-cols-3 gap-4 items-end h-[126px] px-2">
+            ${barMonths.map(b => `
+              <div class="flex flex-col items-center h-full justify-end">
+                <div class="flex items-end gap-1.5 h-[100px] w-full justify-center">
+                  <div class="w-3 rounded-t bg-gray-100" style="height:${(b.inc / maxBar) * 100}%;" title="수입 ${b.inc}만원"></div>
+                  <div class="w-3 rounded-t bg-gray-500" style="height:${(b.exp / maxBar) * 100}%;" title="지출 ${b.exp}만원"></div>
+                  <div class="w-3 rounded-t bg-amber-500" style="height:${(b.sav / maxBar) * 100}%;" title="저축 ${b.sav}만원"></div>
+                </div>
+                <span class="text-[11px] text-gray-400 mt-2">${b.label}</span>
+              </div>
+            `).join('')}
+          </div>
+          <div class="mt-3 pt-3 border-t border-white/[0.06] flex items-center justify-center gap-4 text-[11px] text-gray-400">
+            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-gray-100"></span>수입</span>
+            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-gray-500"></span>지출</span>
+            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-500"></span>저축·투자</span>
+          </div>
+        </section>
+
+        <!-- 자산 변동성 도넛 차트 -->
+        <section class="glass-card rounded-[26px] p-5">
+          <h2 class="text-[13px] font-semibold text-gray-200 mb-3">현재 포트폴리오 변동성</h2>
+          <div class="flex items-center gap-5">
+            <svg width="120" height="120" viewBox="0 0 120 120" class="shrink-0 -rotate-90">
+              <circle cx="60" cy="60" r="${r}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="14" />
+              <circle cx="60" cy="60" r="${r}" fill="none" stroke="#e5e7eb" stroke-width="14" stroke-dasharray="${lenSafe} ${c}" stroke-dashoffset="0" />
+              <circle cx="60" cy="60" r="${r}" fill="none" stroke="#38bdf8" stroke-width="14" stroke-dasharray="${lenEq} ${c}" stroke-dashoffset="-${lenSafe}" />
+              <circle cx="60" cy="60" r="${r}" fill="none" stroke="#f59e0b" stroke-width="14" stroke-dasharray="${lenLev} ${c}" stroke-dashoffset="-${lenSafe + lenEq}" />
+            </svg>
+            <div class="flex-1 space-y-2.5 text-[12px]">
+              <div class="flex items-center justify-between">
+                <span class="flex items-center gap-1.5 text-gray-300"><span class="w-2 h-2 rounded-full bg-gray-200"></span>안전자산</span>
+                <span class="text-white font-semibold tabular-nums">${curSafePct.toFixed(1)}%</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="flex items-center gap-1.5 text-gray-300"><span class="w-2 h-2 rounded-full bg-sky-400"></span>일반 주식</span>
+                <span class="text-white font-semibold tabular-nums">${curEqPct.toFixed(1)}%</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="flex items-center gap-1.5 text-gray-300"><span class="w-2 h-2 rounded-full bg-amber-500"></span>레버리지 ETF</span>
+                <span class="text-amber-400 font-semibold tabular-nums">${curLevPct.toFixed(1)}%</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- (b) NEW: 목표 자산 배분 & 리밸런싱 -->
+        <section class="glass-card rounded-[26px] p-5">
+          <div class="flex items-center justify-between mb-1">
+            <h2 class="text-[14px] font-bold text-white">목표 자산 배분 & 리밸런싱</h2>
+            <span class="text-[11px] font-semibold tabular-nums ${sumTarget === 100 ? 'text-emerald-400' : 'text-rose-400'}">
+              합계 ${sumTarget}%
+            </span>
+          </div>
+          <p class="text-[11px] text-gray-400 mb-4">슬라이더를 조절해 목표 비중을 맞추면 필요한 매수·축소 금액을 자동 계산합니다.</p>
+
+          <div class="space-y-4">
+            ${[
+              { key: 'safe', label: '안전자산 (현금/예·적금)', cur: curSafePct, tgt: t.safe, diff: diffSafeKrw, color: 'bg-gray-200' },
+              { key: 'equity', label: '일반 주식/ETF', cur: curEqPct, tgt: t.equity, diff: diffEqKrw, color: 'bg-sky-400' },
+              { key: 'leverage', label: '레버리지 ETF', cur: curLevPct, tgt: t.leverage, diff: diffLevKrw, color: 'bg-amber-500' },
+            ].map(row => `
+              <div>
+                <div class="flex items-center justify-between text-[12px] mb-1">
+                  <span class="text-gray-200 font-medium">${row.label}</span>
+                  <span class="tabular-nums text-gray-300">현재 ${row.cur.toFixed(1)}% → <strong class="text-white">${row.tgt}%</strong></span>
+                </div>
+                <input type="range" min="0" max="100" step="5" value="${row.tgt}"
+                  oninput="updateTargetAlloc('${row.key}', Number(this.value))" />
+                <div class="mt-1.5 flex items-center justify-between text-[11px]">
+                  <div class="w-[56%] h-1.5 rounded-full bg-white/10 overflow-hidden">
+                    <div class="h-full ${row.color}" style="width:${Math.min(row.cur, 100)}%;"></div>
+                  </div>
+                  <span class="font-semibold tabular-nums ${row.diff >= 0 ? 'text-emerald-400' : 'text-rose-400'}">
+                    ${row.diff >= 0 ? '+' : ''}${formatMoney(row.diff, true)} ${row.diff >= 0 ? '매수' : '축소'}
+                  </span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+
+        <!-- (c) NEW: 월별 저축·투자 복리 시뮬레이션 -->
+        <section class="glass-card rounded-[26px] p-5">
+          <h2 class="text-[14px] font-bold text-white">월별 저축·투자 시뮬레이션</h2>
+          <p class="text-[11px] text-gray-400 mt-0.5 mb-4">현재 순자산(${formatMoney(startNet, true)})에서 복리 성장을 예측합니다.</p>
+
+          <div class="space-y-3.5">
+            <div>
+              <div class="flex justify-between text-[12px] mb-1">
+                <span class="text-gray-300">월 추가 투자금</span>
+                <span class="text-amber-400 font-semibold tabular-nums">${formatMoney(sim.monthlyAddKrw, true)}</span>
+              </div>
+              <input type="range" min="500000" max="10000000" step="500000" value="${sim.monthlyAddKrw}"
+                oninput="state.simulator.monthlyAddKrw=Number(this.value); saveState(); render();" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[12px] mb-1">
+                <span class="text-gray-300">연 기대 수익률</span>
+                <span class="text-amber-400 font-semibold tabular-nums">${sim.annualReturnPct}%</span>
+              </div>
+              <input type="range" min="2" max="20" step="1" value="${sim.annualReturnPct}"
+                oninput="state.simulator.annualReturnPct=Number(this.value); saveState(); render();" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[12px] mb-1">
+                <span class="text-gray-300">투자 기간</span>
+                <span class="text-amber-400 font-semibold tabular-nums">${sim.years}년</span>
+              </div>
+              <input type="range" min="3" max="30" step="1" value="${sim.years}"
+                oninput="state.simulator.years=Number(this.value); saveState(); render();" />
+            </div>
+          </div>
+
+          <div class="mt-4 h-[145px] w-full">
+            ${buildCompoundSvg(simPrincipalPoints, simTotalPoints, simLabels)}
+          </div>
+
+          <div class="mt-4 grid grid-cols-3 gap-2 text-center">
+            <div class="rounded-2xl bg-white/[0.04] border border-white/[0.06] py-2.5 px-1">
+              <div class="text-[10px] text-gray-400">총 원금</div>
+              <div class="text-[12px] font-semibold text-gray-200 mt-0.5 tabular-nums">${formatMoney(finalPrin, true)}</div>
+            </div>
+            <div class="rounded-2xl bg-white/[0.04] border border-white/[0.06] py-2.5 px-1">
+              <div class="text-[10px] text-gray-400">복리 수익</div>
+              <div class="text-[12px] font-semibold text-amber-400 mt-0.5 tabular-nums">+${formatMoney(finalGain, true)}</div>
+            </div>
+            <div class="rounded-2xl bg-amber-500/15 border border-amber-500/30 py-2.5 px-1">
+              <div class="text-[10px] text-amber-300">최종 예상</div>
+              <div class="text-[12px] font-bold text-white mt-0.5 tabular-nums">${formatMoney(finalBal, true)}</div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function updateTargetAlloc(key, newVal) {
+      const t = state.targetAllocation;
+      const others = ['safe', 'equity', 'leverage'].filter(k => k !== key);
+      const remaining = 100 - newVal;
+      const otherSum = t[others[0]] + t[others[1]];
+
+      t[key] = newVal;
+      if (otherSum === 0) {
+        t[others[0]] = Math.floor(remaining / 2);
+        t[others[1]] = remaining - t[others[0]];
+      } else {
+        t[others[0]] = Math.round((t[others[0]] / otherSum) * remaining);
+        t[others[1]] = remaining - t[others[0]];
+      }
+      saveState();
+      render();
+    }
+
+    function buildCompoundSvg(prinPts, totalPts, labels) {
+      const w = 360, h = 145;
+      const padL = 8, padR = 8, padT = 14, padB = 24;
+      const cw = w - padL - padR;
+      const ch = h - padT - padB;
+      const maxVal = Math.max(...totalPts, 1);
+
+      const toXY = (arr) => arr.map((v, i) => ({
+        x: padL + (i / Math.max(arr.length - 1, 1)) * cw,
+        y: padT + ch - (v / maxVal) * ch,
+      }));
+      const pXY = toXY(prinPts);
+      const tXY = toXY(totalPts);
+
+      const pathOf = (arr) => arr.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+      const tArea = `${pathOf(tXY)} L ${tXY[tXY.length - 1].x.toFixed(1)} ${(padT + ch).toFixed(1)} L ${tXY[0].x.toFixed(1)} ${(padT + ch).toFixed(1)} Z`;
+
+      return `
+        <svg viewBox="0 0 ${w} ${h}" class="w-full h-full overflow-visible">
+          <defs>
+            <linearGradient id="simGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.26" />
+              <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.0" />
+            </linearGradient>
+          </defs>
+          <line x1="${padL}" y1="${padT + ch}" x2="${w - padR}" y2="${padT + ch}" stroke="rgba(255,255,255,0.08)" />
+          <path d="${tArea}" fill="url(#simGrad)" />
+          <path d="${pathOf(pXY)}" fill="none" stroke="#9ca3af" stroke-width="1.8" stroke-dasharray="4 3" />
+          <path d="${pathOf(tXY)}" fill="none" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round" />
+          <circle cx="${tXY[tXY.length - 1].x}" cy="${tXY[tXY.length - 1].y}" r="4.5" fill="#f59e0b" stroke="#0e1015" stroke-width="1.6" />
+          <text x="${padL}" y="${h - 6}" fill="#9ca3af" font-size="10">${labels[0]}</text>
+          <text x="${w / 2}" y="${h - 6}" text-anchor="middle" fill="#9ca3af" font-size="10">${labels[Math.floor(labels.length / 2)]}</text>
+          <text x="${w - padR}" y="${h - 6}" text-anchor="end" fill="#9ca3af" font-size="10">${labels[labels.length - 1]}</text>
+        </svg>
+      `;
+    }
+
+    // 5. 캘린더 탭
+    function renderCalendar(container) {
+      const y = state.calYear;
+      const m = state.calMonth;
+      const firstDay = new Date(y, m, 1).getDay();
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
+
+      const selectedSnap = state.snapshots.find(s => s.date === state.selectedCalDate);
+      const selectedMemos = state.memos.filter(mm => mm.date === state.selectedCalDate);
+
+      let cells = '';
+      for (let i = 0; i < firstDay; i++) cells += `<div class="h-12"></div>`;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const ds = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const hasSnap = state.snapshots.some(s => s.date === ds);
+        const dayMemos = state.memos.filter(mm => mm.date === ds);
+        const isSel = state.selectedCalDate === ds;
+        cells += `
+          <button onclick="state.selectedCalDate='${ds}'; render();"
+            class="h-12 rounded-xl flex flex-col items-center justify-start pt-1.5 transition border ${
+              isSel ? 'bg-amber-500/20 border-amber-500/50 text-white' : 'bg-white/[0.02] border-transparent hover:bg-white/[0.06] text-gray-300'
+            }">
+            <span class="text-[12px] font-medium tabular-nums">${d}</span>
+            <div class="flex items-center gap-0.5 mt-1">
+              ${hasSnap ? '<span class="w-1.5 h-1.5 rounded-full bg-white"></span>' : ''}
+              ${dayMemos.map(mm => `<span class="w-1.5 h-1.5 rounded-full ${mm.tag === 'fx' ? 'bg-amber-400' : mm.tag === 'save' ? 'bg-emerald-400' : 'bg-sky-400'}"></span>`).join('')}
+            </div>
+          </button>
+        `;
+      }
+
+      container.innerHTML = `
+        <section class="glass-card rounded-[26px] p-4">
+          <div class="flex items-center justify-between mb-4 px-1">
+            <h2 class="text-[16px] font-bold text-white">${y}년 ${m + 1}월</h2>
+            <div class="flex items-center gap-3 text-[10px] text-gray-400">
+              <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-white"></span>스냅샷</span>
+              <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>환율</span>
+              <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>투자</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-7 text-center text-[11px] text-gray-500 mb-2">
+            ${dayNames.map(dn => `<div>${dn}</div>`).join('')}
+          </div>
+          <div class="grid grid-cols-7 gap-1">${cells}</div>
+        </section>
+
+        <section class="glass-card rounded-[26px] p-5">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-[13px] font-semibold text-white tabular-nums">${state.selectedCalDate} 기록</span>
+            ${selectedSnap ? `<span class="text-[11px] text-amber-400 tabular-nums">환율 ${selectedSnap.fxRate.toLocaleString()}원</span>` : ''}
+          </div>
+          ${selectedSnap ? `
+            <div class="p-3.5 rounded-2xl bg-white/[0.04] border border-white/[0.07] mb-3">
+              <div class="text-[11px] text-gray-400">스냅샷 순자산</div>
+              <div class="text-[20px] font-bold text-white tabular-nums mt-0.5">
+                ${formatMoney(getSnapNetKrw(selectedSnap, state.fxMode === 'latest' ? state.latestFx : selectedSnap.fxRate))}
+              </div>
+              <div class="text-[12px] text-gray-300 mt-1">${selectedSnap.memo}</div>
+            </div>
+          ` : `<p class="text-[12px] text-gray-500 mb-3">이 날짜에 저장된 스냅샷이 없습니다.</p>`}
+          <div class="space-y-2">
+            ${selectedMemos.map(mm => `
+              <div class="p-3 rounded-xl bg-white/[0.03] border border-white/[0.06] text-[12px]">
+                <span class="font-medium ${mm.tag === 'fx' ? 'text-amber-400' : mm.tag === 'save' ? 'text-emerald-400' : 'text-sky-400'}">${mm.label}</span>
+                <p class="text-gray-200 mt-0.5">${mm.text}</p>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    // 모달 제어
+    function openModal(html) {
+      document.getElementById('modalSheet').innerHTML = html;
+      document.getElementById('modalOverlay').classList.remove('hidden');
+    }
+    function closeModal() {
+      document.getElementById('modalOverlay').classList.add('hidden');
+    }
+
+    function openFxModal() {
+      openModal(`
+        <div class="w-10 h-1 rounded-full bg-white/20 mx-auto mb-5"></div>
+        <h3 class="text-[17px] font-bold text-white">환율 및 표시 모드 설정</h3>
+        <p class="text-[12px] text-gray-400 mt-1">USD/KRW 환율을 직접 수정하거나 과거 기록 비교 방식을 전환하세요.</p>
+
+        <div class="mt-4">
+          <label class="text-[12px] text-gray-300 font-medium">현재 적용 USD/KRW 환율 (원)</label>
+          <input id="fxInput" type="number" value="${state.latestFx}" step="1"
+            class="mt-1.5 w-full px-4 py-3 rounded-2xl bg-white/[0.06] border border-white/10 text-white text-[16px] font-semibold tabular-nums focus:outline-none focus:border-amber-400" />
+        </div>
+
+        <div class="mt-5 space-y-2">
+          <label class="flex items-start gap-3 p-3.5 rounded-2xl border cursor-pointer ${state.fxMode === 'snapshot' ? 'bg-amber-500/10 border-amber-500/40' : 'bg-white/[0.03] border-white/[0.08]'}">
+            <input type="radio" name="fxMode" value="snapshot" ${state.fxMode === 'snapshot' ? 'checked' : ''} class="mt-1 accent-amber-500" />
+            <div>
+              <div class="text-[13px] font-semibold text-white">스냅샷 환율 고정</div>
+              <div class="text-[11px] text-gray-400 mt-0.5">각 날짜에 저장된 당시 환율로 과거 기록을 정확히 복기합니다.</div>
+            </div>
+          </label>
+          <label class="flex items-start gap-3 p-3.5 rounded-2xl border cursor-pointer ${state.fxMode === 'latest' ? 'bg-amber-500/10 border-amber-500/40' : 'bg-white/[0.03] border-white/[0.08]'}">
+            <input type="radio" name="fxMode" value="latest" ${state.fxMode === 'latest' ? 'checked' : ''} class="mt-1 accent-amber-500" />
+            <div>
+              <div class="text-[13px] font-semibold text-white">최신 환율 일괄 적용</div>
+              <div class="text-[11px] text-gray-400 mt-0.5">오늘 환율을 과거에도 일괄 적용해 순수 자산 변화만 비교합니다.</div>
+            </div>
+          </label>
+        </div>
+
+        <button onclick="applyFxSettings()" class="mt-6 w-full py-3.5 rounded-2xl bg-amber-500 text-black font-bold text-[14px] hover:bg-amber-400 transition">
+          적용하기
+        </button>
+      `);
+    }
+
+    function applyFxSettings() {
+      const val = parseFloat(document.getElementById('fxInput').value);
+      const mode = document.querySelector('input[name="fxMode"]:checked').value;
+      if (!isNaN(val) && val > 500) state.latestFx = Math.round(val);
+      state.fxMode = mode;
+      saveState();
+      closeModal();
+      render();
+      showToast('환율 설정이 적용되었습니다.');
+    }
+
+    function openActionSheet() {
+      openModal(`
+        <div class="w-10 h-1 rounded-full bg-white/20 mx-auto mb-5"></div>
+        <h3 class="text-[16px] font-bold text-white mb-4">빠른 기록</h3>
+        <div class="space-y-2.5">
+          <button onclick="closeModal(); saveDailySnapshot();" class="w-full p-4 rounded-2xl bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] flex items-center gap-3 text-left transition">
+            <span class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold">●</span>
+            <div>
+              <div class="text-[14px] font-semibold text-white">오늘의 스냅샷 저장</div>
+              <div class="text-[11px] text-gray-400">전일 자산 기반 현재 평가액과 환율(${state.latestFx}원) 기록</div>
+            </div>
+          </button>
+          <button onclick="openAddMemoModal()" class="w-full p-4 rounded-2xl bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] flex items-center gap-3 text-left transition">
+            <span class="w-9 h-9 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center font-bold">✎</span>
+            <div>
+              <div class="text-[14px] font-semibold text-white">한 줄 투자 · 환율 메모</div>
+              <div class="text-[11px] text-gray-400">매매 판단이나 환율 변동 사유를 짧게 남깁니다.</div>
+            </div>
+          </button>
+          <button onclick="closeModal(); switchTab('assets');" class="w-full p-4 rounded-2xl bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] flex items-center gap-3 text-left transition">
+            <span class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold">＋</span>
+            <div>
+              <div class="text-[14px] font-semibold text-white">자산 잔고 / 평가액 수정</div>
+              <div class="text-[11px] text-gray-400">자산 탭에서 입금·출금 또는 종목 금액 업데이트</div>
+            </div>
+          </button>
+        </div>
+      `);
+    }
+
+    function saveDailySnapshot() {
+      let krwAssets = 0, usdAssets = 0, debtKrw = 0;
+      state.assets.forEach(a => {
+        if (a.category === 'debt') debtKrw += toKrw(a.amountNative, a.currency);
+        else if (a.currency === 'USD') usdAssets += a.amountNative;
+        else krwAssets += a.amountNative;
+      });
+      const snapObj = {
+        date: TODAY_STR,
+        fxRate: state.latestFx,
+        krwAssets,
+        usdAssets,
+        debtKrw,
+        memo: `스냅샷 업데이트 완료 (환율 ${state.latestFx.toLocaleString()}원)`,
+      };
+      const existing = state.snapshots.find(s => s.date === TODAY_STR);
+      if (existing) Object.assign(existing, snapObj);
+      else state.snapshots.push(snapObj);
+
+      saveState();
+      render();
+      showToast('오늘의 순자산 스냅샷이 저장되었습니다.');
+    }
+
+    function openEditAssetModal(id, mode) {
+      const item = state.assets.find(a => a.id === id);
+      if (!item) return;
+      const isAdd = mode === 'add';
+      openModal(`
+        <div class="w-10 h-1 rounded-full bg-white/20 mx-auto mb-5"></div>
+        <h3 class="text-[16px] font-bold text-white">${item.name}</h3>
+        <p class="text-[12px] text-gray-400 mt-1">현재 원본 금액: ${formatNative(item.amountNative, item.currency)}</p>
+        <div class="mt-4">
+          <label class="text-[12px] text-gray-300 font-medium">${isAdd ? (item.category === 'stocks' ? '새 평가액' : '입금 금액') : '차감/출금 금액'} (${item.currency})</label>
+          <input id="editAssetVal" type="number" step="any" value="${item.category === 'stocks' && isAdd ? item.amountNative : ''}"
+            placeholder="${item.currency === 'USD' ? '예: 500' : '예: 1000000'}"
+            class="mt-1.5 w-full px-4 py-3 rounded-2xl bg-white/[0.06] border border-white/10 text-white text-[16px] font-semibold tabular-nums focus:outline-none focus:border-amber-400" />
+        </div>
+        <button onclick="applyAssetEdit('${item.id}', '${mode}')" class="mt-5 w-full py-3.5 rounded-2xl bg-amber-500 text-black font-bold text-[14px] hover:bg-amber-400 transition">
+          저장하기
+        </button>
+      `);
+    }
+
+    function applyAssetEdit(id, mode) {
+      const item = state.assets.find(a => a.id === id);
+      const val = parseFloat(document.getElementById('editAssetVal').value);
+      if (!item || isNaN(val)) return;
+      if (item.category === 'stocks' && mode === 'add') item.amountNative = Math.max(0, val);
+      else if (mode === 'add') item.amountNative += Math.max(0, val);
+      else item.amountNative = Math.max(0, item.amountNative - val);
+      saveState();
+      closeModal();
+      render();
+      showToast(`${item.name} 업데이트 완료`);
+    }
+
+    function openAddMemoModal() {
+      openModal(`
+        <div class="w-10 h-1 rounded-full bg-white/20 mx-auto mb-5"></div>
+        <h3 class="text-[16px] font-bold text-white mb-4">한 줄 메모 추가</h3>
+        <div class="space-y-3">
+          <select id="memoTag" class="w-full px-4 py-3 rounded-2xl bg-white/[0.06] border border-white/10 text-white text-[13px] focus:outline-none">
+            <option value="invest" class="bg-[#151822]">투자</option>
+            <option value="fx" class="bg-[#151822]">환율</option>
+            <option value="save" class="bg-[#151822]">적립</option>
+          </select>
+          <textarea id="memoText" rows="3" placeholder="예: 환율 1,435원 돌파, 레버리지 비중 리밸런싱 체크"
+            class="w-full px-4 py-3 rounded-2xl bg-white/[0.06] border border-white/10 text-white text-[13px] focus:outline-none focus:border-amber-400"></textarea>
+        </div>
+        <button onclick="saveNewMemo()" class="mt-5 w-full py-3.5 rounded-2xl bg-amber-500 text-black font-bold text-[14px] hover:bg-amber-400 transition">
+          메모 저장
+        </button>
+      `);
+    }
+
+    function saveNewMemo() {
+      const tag = document.getElementById('memoTag').value;
+      const text = document.getElementById('memoText').value.trim();
+      if (!text) return;
+      const labelMap = { invest: '투자', fx: '환율', save: '적립' };
+      state.memos.unshift({ id: 'm-' + Date.now(), date: TODAY_STR, tag, label: labelMap[tag], text });
+      saveState();
+      closeModal();
+      render();
+      showToast('메모가 저장되었습니다.');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => render());
+  </script>
+</body>
+</html>
